@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Nino Fly - An 8-bit retro database runner game built with Three.js and vanilla JavaScript, themed around Ninox.">
+  <title>Nino Fly: 8-Bit Database Runner</title>
+  <link rel="stylesheet" href="styles.css">
+  
+  <!-- Preconnect for fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+</head>
+<body>
+
+  <!-- Game WebGL Canvas Container -->
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+  </div>
+
+  <!-- Camera crash flash effect overlay (solid red flash) -->
+  <div id="screen-flash"></div>
+
+  <!-- Retro NES UI Screens Layer -->
+  <div id="ui-container">
+    
+    <!-- Persistent Options Gear Button -->
+    <button id="btn-options-gear" class="gear-btn" aria-label="Open Settings">⚙️</button>
+
+    <!-- Options Modal -->
+    <div id="options-modal" class="modal-overlay">
+      <div class="glass-card modal-card">
+        <h3 class="modal-title">SYSTEM OPTIONS</h3>
+        
+        <div class="option-row">
+          <label>SOUND</label>
+          <button id="toggle-sound" class="option-toggle active">ON</button>
+        </div>
+        
+        <div class="option-row">
+          <label>EFFECTS</label>
+          <button id="toggle-effects" class="option-toggle active">ON</button>
+        </div>
+
+        <div class="option-row">
+          <label>SPEED/GRAV</label>
+          <div class="option-group">
+            <button id="diff-classic" class="option-select active">CLASSIC</button>
+            <button id="diff-chill" class="option-select">CHILL</button>
+          </div>
+        </div>
+
+        <div class="option-row">
+          <label>RED. MOTION</label>
+          <button id="toggle-motion" class="option-toggle">OFF</button>
+        </div>
+
+        <button id="btn-options-close" class="btn" style="margin-top: 1.0rem;">
+          <span>APPLY CONFIG</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Stage Milestone Banner -->
+    <div id="stage-banner" class="stage-announcement"></div>
+
+    <!-- AI System Upgrade Terminal Overlay -->
+    <div id="ai-upgrade-overlay" class="terminal-overlay">
+      <div class="terminal-box">
+        <div class="terminal-header">> SYSTEM UPGRADE IN PROGRESS...</div>
+        <div class="terminal-line">> INJECTING NEURAL NETWORK ENGINES...</div>
+        <div class="terminal-line">> BOOTING NINOX 4.0 CO-PILOT AI...</div>
+        <div class="terminal-line">> REBOOT COMPLETE. STATUS: ACTIVE.</div>
+        <div class="terminal-title">NINOX 4.0 [AI] ONLINE</div>
+      </div>
+    </div>
+    
+    <!-- READY SCREEN -->
+    <div id="screen-ready" class="screen active">
+      <div class="glass-card">
+        <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank" rel="noopener noreferrer" class="easter-egg-link" title="System Check" aria-label="System Check"></a>
+        <div class="brand-wrapper">
+          <div class="logo-icon-placeholder" aria-hidden="true"></div>
+          <h1>Nino Fly</h1>
+          <div class="subtitle" style="margin-top: 0.4rem;">Database Edition</div>
+        </div>
+        
+        <div class="highscore-badge">
+          <span>PEAK: <span id="ready-best-score" class="highscore-value">0</span> TABLES | <span id="ready-best-records" class="highscore-value">0</span> RECORDS</span>
+        </div>
+
+        <div class="info-box">
+          <div class="instructions-text">
+            FLY THROUGH DATA TABLES.<br>
+            COLLECT RECORD TOKENS.<br><br>
+            [SPACEBAR] OR [LEFT-CLICK] TO FLAP ON DESKTOP.<br><br>
+            [TAP SCREEN] ON MOBILE.
+          </div>
+        </div>
+
+        <button id="btn-start" class="btn" aria-label="Start Game">
+          <span>START SYSTEM</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- HUD STATE (IN-GAME SCREEN) -->
+    <div id="screen-hud" class="screen">
+      <!-- Left side: Tables Passed and Records Collected -->
+      <div class="hud-left">
+        <div class="hud-panel score-container">
+          <span class="score-label"><span class="hud-icon">田</span>TABLES</span>
+          <span id="hud-score" class="score-digits">0</span>
+        </div>
+        <div class="hud-panel score-container">
+          <span class="score-label records-color"><span class="hud-icon">●</span>RECORDS</span>
+          <span id="hud-records" class="score-digits records-color">0</span>
+        </div>
+      </div>
+      
+      <!-- Right side: Scrolling Speed -->
+      <div class="hud-panel difficulty-badge">
+        <span class="difficulty-label">RATE</span>
+        <span id="hud-difficulty" class="difficulty-val">1.0x</span>
+      </div>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="screen-gameover" class="screen">
+      <div class="glass-card">
+        <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank" rel="noopener noreferrer" class="easter-egg-link" title="System Check" aria-label="System Check"></a>
+        <h2 class="gameover-title">GAME OVER</h2>
+        <div class="subtitle" style="margin-bottom: 1.2rem;">DIAGNOSTICS COMPLETED</div>
+
+        <div id="new-record-banner" class="new-record-alert" style="display: none;">
+          <span>* NEW PEAK PERFORMANCE *</span>
+        </div>
+
+        <!-- 2x2 stats layout -->
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">TABLES</span>
+            <span id="gameover-score" class="stat-val">0</span>
+          </div>
+          <div id="gameover-best-item" class="stat-item best">
+            <span class="stat-label">BEST TABLES</span>
+            <span id="gameover-best" class="stat-val">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label" style="color: var(--ninox-blue);"><span class="hud-icon" style="margin-right:0.15rem;">●</span>RECORDS</span>
+            <span id="gameover-records" class="stat-val">0</span>
+          </div>
+          <div id="gameover-best-records-item" class="stat-item best">
+            <span class="stat-label" style="color: var(--retro-black);"><span class="hud-icon" style="margin-right:0.15rem;">●</span>BEST RECORDS</span>
+            <span id="gameover-best-records" class="stat-val">0</span>
+          </div>
+        </div>
+
+        <!-- Cosmetic unlock progress -->
+        <div id="gameover-unlock-progress" class="unlock-progress">
+          NEXT UNLOCK AT 10 TABLES
+        </div>
+
+        <button id="btn-restart" class="btn" aria-label="Restart Game">
+          <span>PLAY AGAIN</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bobbing gameplay hint when ready/waiting to flap -->
+    <div id="ready-prompt" class="ready-instruction" style="display: none;">
+      TAP OR SPACE TO FLAP
+    </div>
+
+  </div>
+
+  <!-- CDN scripts: Three.js core -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  
+  <!-- Main Game Engine -->
+  <script src="main.js"></script>
+
+  <!-- 
+    ======================================================================
+    DEVELOPER REFERENCE: RETRO GAME CUSTOMIZATION
+    ======================================================================
+    You can easily customize the core parameters of the game.
+    
+    1. ADJUSTING PIXEL COLORS (CSS & Three.js):
+       - UI colors are defined in styles.css under :root variables.
+       - Environment/character colors inside the 3D WebGL scene are defined 
+         in main.js under the 'COLORS' constant near the top:
+           const COLORS = {
+             ninoxBlue: 0x4970FF,      // Player / Table Header color
+             skyBlue: 0x5C94FC,        // NES blue background sky
+             tableHeaderBlue: 0x2240C4, // Top/bottom header rows
+             tableBodyWhite: 0xFFFFFF, // Table data cells
+             circuitGridLine: 0xD58022, // Ground data circuit traces
+             connectorLine: 0x89A5FF,   // Parallax background connections
+             gold: 0xFCD8A4             // Golden highlights
+           };
+
+    2. ADJUSTING GAME DIFFICULTY (in main.js):
+       - Search for the 'DIFFICULTY' object near the top of main.js:
+           const DIFFICULTY = {
+             gravity: -23.0,         // Retro gravity acceleration
+             jumpForce: 7.2,         // Snappy jump impulse force
+             startSpeed: 3.8,        // Starting pipe speed
+             speedIncrease: 0.12,    // Speed scaling per point
+             maxSpeed: 6.5,          // Max scroll speed ceiling
+             startGap: 2.4,          // Pipe opening height size
+             minGap: 1.8,            // Minimum gap size
+             gapShrinkRate: 0.05,    // Gap shrinkage speed per point
+             spawnIntervalX: 4.0,    // Distance coordinates between pipes
+             recordBlockChance: 0.35 // Spawning probability of mid-air cards
+           };
+
+    3. PIXEL SCALE INTENSITY:
+       - Open main.js and modify:
+           const RETRO_PIXEL_SCALE = 3.5;
+       - Higher numbers downscale the WebGL buffer more, making it look 
+         chunkier and more pixelated (e.g. 4.0).
+       - Lower numbers make it sharper (e.g. 2.0 or 1.0 to disable).
+    ======================================================================
+  -->
+
+</body>
+</html>
