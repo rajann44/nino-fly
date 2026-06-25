@@ -6,9 +6,19 @@
 
 // --- Constants & Config ---
 const RETRO_PIXEL_SCALE = 3.5; // Downscale factor for blocky 8-bit pixels
+const FIREBASE_URL = 'https://nino-fly-default-rtdb.firebaseio.com/scores';
 
 // Difficulty Tunable Configurations
 const TUNING = {
+  chill: {
+    gravity: -15.0,
+    jumpForce: 5.0,
+    scrollSpeed: 2.6,
+    speedIncrease: 0.04,
+    maxSpeed: 4.0,
+    columnGapVertical: 2.7,
+    columnGapHorizontal: 4.5
+  },
   classic: {
     gravity: -21.0,
     jumpForce: 6.6,
@@ -18,14 +28,14 @@ const TUNING = {
     columnGapVertical: 2.5,
     columnGapHorizontal: 4.2
   },
-  chill: {
-    gravity: -15.0,
-    jumpForce: 5.0,
-    scrollSpeed: 2.6,
-    speedIncrease: 0.04,
-    maxSpeed: 4.0,
-    columnGapVertical: 2.7,
-    columnGapHorizontal: 4.5
+  hard: {
+    gravity: -27.0,
+    jumpForce: 7.8,
+    scrollSpeed: 4.5,
+    speedIncrease: 0.13,
+    maxSpeed: 7.5,
+    columnGapVertical: 2.1,
+    columnGapHorizontal: 3.8
   }
 };
 
@@ -146,6 +156,18 @@ const elReadyBestRecords = document.getElementById('ready-best-records');
 const elNewRecordBanner = document.getElementById('new-record-banner');
 const elScreenFlash = document.getElementById('screen-flash');
 const elReadyPrompt = document.getElementById('ready-prompt');
+
+// Leaderboard DOM
+const elLbNameInput    = document.getElementById('lb-name-input');
+const elLbPassInput    = document.getElementById('lb-pass-input');
+const elLbSubmitBtn    = document.getElementById('lb-submit-btn');
+const elLbStatus       = document.getElementById('lb-status');
+const elLbList         = document.getElementById('lb-list');
+const elLbSubmitRow    = document.getElementById('lb-submit-row');
+const elLbModal        = document.getElementById('leaderboard-modal');
+const elBtnCloseLb     = document.getElementById('btn-close-lb');
+const elBtnOpenLb      = document.getElementById('btn-open-leaderboard');
+const elBtnOpenLbReady = document.getElementById('btn-open-leaderboard-ready');
 const elStageBanner = document.getElementById('stage-banner');
 const elAiUpgradeOverlay = document.getElementById('ai-upgrade-overlay');
 
@@ -156,6 +178,7 @@ const elBtnOptionsClose = document.getElementById('btn-options-close');
 const elToggleSound = document.getElementById('toggle-sound');
 const elToggleEffects = document.getElementById('toggle-effects');
 const elDiffClassic = document.getElementById('diff-classic');
+const elDiffHard    = document.getElementById('diff-hard');
 const elDiffChill = document.getElementById('diff-chill');
 const elToggleMotion = document.getElementById('toggle-motion');
 
@@ -570,8 +593,12 @@ function init() {
   elToggleMotion.innerText = settings.reducedMotion ? "ON" : "OFF";
   elToggleMotion.classList.toggle('active', settings.reducedMotion);
   
+  elDiffChill.classList.toggle('active',    settings.difficulty === 'chill');
   elDiffClassic.classList.toggle('active', settings.difficulty === 'classic');
-  elDiffChill.classList.toggle('active', settings.difficulty === 'chill');
+  elDiffHard.classList.toggle('active',    settings.difficulty === 'hard');
+  document.querySelectorAll('.start-diff-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.diff === settings.difficulty);
+  });
   
   // Apply initial difficulty tuning constants
   applyDifficultyTuning();
@@ -1128,6 +1155,150 @@ function actualCrashGameOver() {
   elHudScreen.classList.remove('active');
   elGameoverScreen.classList.add('active');
   elBtnOptionsGear.style.display = 'flex';
+
+  // Auto-open leaderboard after every game over
+  setTimeout(() => openLeaderboard(true), 600);
+}
+
+// --- Firebase Leaderboard ---
+
+// Simple non-crypto hash for password storage (not security-critical, internal game)
+function hashPass(str) {
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h, 33) ^ str.charCodeAt(i);
+  }
+  return Math.abs(h).toString(36);
+}
+
+// Status helper — colours: 'info'(blue) | 'ok'(green) | 'err'(red) | 'warn'(amber)
+function lbStatus(msg, type = 'info') {
+  const colours = { info: '#4a7fc1', ok: '#2a9d4e', err: '#c00', warn: '#c47f00' };
+  elLbStatus.style.color = colours[type] || colours.info;
+  elLbStatus.textContent = msg;
+}
+
+function openLeaderboard(fromGameOver = false) {
+  elLbModal.classList.add('active');
+  lbStatus('');
+  elLbSubmitBtn.disabled = false;
+
+  // Show submit form whenever opened from game over
+  elLbSubmitRow.style.display = fromGameOver ? 'flex' : 'none';
+
+  if (fromGameOver) {
+    elLbNameInput.value = localStorage.getItem('ninox_lb_name') || '';
+    elLbPassInput.value = '';
+    setTimeout(() => elLbNameInput.focus(), 80);
+  }
+
+  fetchLeaderboard();
+}
+
+function closeLeaderboard() {
+  elLbModal.classList.remove('active');
+}
+
+async function submitScore() {
+  const name = elLbNameInput.value.trim().toUpperCase();
+  const pass = elLbPassInput.value.trim();
+
+  if (!name)  { lbStatus('⚠ ENTER YOUR NAME',  'warn'); return; }
+  if (!pass)  { lbStatus('⚠ ENTER A PASSWORD', 'warn'); return; }
+  if (name.length < 2) { lbStatus('⚠ NAME TOO SHORT', 'warn'); return; }
+
+  elLbSubmitBtn.disabled = true;
+  lbStatus('CHECKING...', 'info');
+
+  const passHash = hashPass(pass);
+
+  try {
+    // Check if this name already exists
+    const checkRes = await fetch(`${FIREBASE_URL}/${encodeURIComponent(name)}.json`);
+    const existing = checkRes.ok ? await checkRes.json() : null;
+
+    if (existing) {
+      // Name already on the board
+      if (existing.passHash !== passHash) {
+        lbStatus('✗ WRONG PASSWORD FOR THAT NAME', 'err');
+        elLbSubmitBtn.disabled = false;
+        return;
+      }
+      if (existing.score >= currentScore) {
+        lbStatus(`⚠ ${name} ALREADY HAS ${existing.score} TBL — BEAT IT FIRST!`, 'warn');
+        elLbSubmitBtn.disabled = false;
+        return;
+      }
+    }
+
+    // Submit / update (PUT uses name as key — one slot per name)
+    const payload = {
+      name,
+      score:      currentScore,
+      records:    recordsCollected,
+      difficulty: settings.difficulty,
+      passHash,
+      ts:         Date.now()
+    };
+    const putRes = await fetch(`${FIREBASE_URL}/${encodeURIComponent(name)}.json`, {
+      method:  'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload)
+    });
+    if (!putRes.ok) throw new Error('Network error');
+
+    localStorage.setItem('ninox_lb_name', name);
+    lbStatus('✓ SCORE SAVED!', 'ok');
+    elLbSubmitRow.style.display = 'none';
+    fetchLeaderboard();
+
+  } catch {
+    lbStatus('✗ FAILED — CHECK CONNECTION', 'err');
+    elLbSubmitBtn.disabled = false;
+  }
+}
+
+async function fetchLeaderboard() {
+  elLbList.innerHTML = '<div class="lb-loading">LOADING...</div>';
+  try {
+    const res  = await fetch(FIREBASE_URL + '.json');
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+
+    if (!data) {
+      elLbList.innerHTML = '<div class="lb-loading">NO SCORES YET.</div>';
+      return;
+    }
+
+    // Sort by score desc, take top 5
+    const entries = Object.values(data)
+      .sort((a, b) => b.score - a.score || b.records - a.records)
+      .slice(0, 5);
+
+    renderLeaderboard(entries);
+  } catch {
+    elLbList.innerHTML = '<div class="lb-loading">COULD NOT LOAD.</div>';
+  }
+}
+
+function renderLeaderboard(entries) {
+  const myName = (localStorage.getItem('ninox_lb_name') || '').toUpperCase();
+  const medals  = ['gold', 'silver', 'bronze'];
+  const ranks   = ['1ST', '2ND', '3RD', '4TH', '5TH'];
+
+  elLbList.innerHTML = entries.map((e, i) => {
+    const rankClass = i < 3 ? medals[i] : '';
+    const isMe = e.name === myName;
+    const diff = e.difficulty
+      ? `<span class="lb-diff-tag">${e.difficulty.toUpperCase()}</span>` : '';
+    return `
+      <div class="lb-row${isMe ? ' lb-me' : ''}">
+        <span class="lb-rank ${rankClass}">${ranks[i]}</span>
+        <span class="lb-name">${e.name}</span>
+        ${diff}
+        <span class="lb-score">${e.score} TBL</span>
+      </div>`;
+  }).join('');
 }
 
 function restartToReady() {
@@ -1270,6 +1441,23 @@ function setupEventListeners() {
     restartToReady();
   });
 
+  // Leaderboard submit
+  elLbSubmitBtn.addEventListener('click', submitScore);
+  [elLbNameInput, elLbPassInput].forEach(el => {
+    el.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter') submitScore();
+      e.stopPropagation(); // don't let Space/Enter trigger game flap
+    });
+  });
+
+  // Leaderboard modal open/close
+  elBtnOpenLb.addEventListener('click', () => openLeaderboard(true));   // from game over — can submit
+  elBtnOpenLbReady.addEventListener('click', () => openLeaderboard(false)); // from start — view only
+  elBtnCloseLb.addEventListener('click', closeLeaderboard);
+  elLbModal.addEventListener('click', (e) => {
+    if (e.target === elLbModal) closeLeaderboard(); // close on backdrop click
+  });
+
   // Options Menu bindings
   elBtnOptionsGear.addEventListener('click', () => {
     if (gameState !== STATES.PLAYING) {
@@ -1304,20 +1492,25 @@ function setupEventListeners() {
     localStorage.setItem('ninox_opt_motion', settings.reducedMotion.toString());
   });
 
-  elDiffClassic.addEventListener('click', () => {
-    settings.difficulty = 'classic';
-    elDiffClassic.classList.add('active');
-    elDiffChill.classList.remove('active');
-    localStorage.setItem('ninox_opt_diff', 'classic');
+  function setDifficulty(d) {
+    settings.difficulty = d;
+    elDiffChill.classList.toggle('active',    d === 'chill');
+    elDiffClassic.classList.toggle('active', d === 'classic');
+    elDiffHard.classList.toggle('active',    d === 'hard');
+    // sync start-screen pills too
+    document.querySelectorAll('.start-diff-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.diff === d);
+    });
+    localStorage.setItem('ninox_opt_diff', d);
     applyDifficultyTuning();
-  });
+  }
 
-  elDiffChill.addEventListener('click', () => {
-    settings.difficulty = 'chill';
-    elDiffChill.classList.add('active');
-    elDiffClassic.classList.remove('active');
-    localStorage.setItem('ninox_opt_diff', 'chill');
-    applyDifficultyTuning();
+  elDiffClassic.addEventListener('click', () => setDifficulty('classic'));
+  elDiffChill.addEventListener('click',   () => setDifficulty('chill'));
+  elDiffHard.addEventListener('click',    () => setDifficulty('hard'));
+
+  document.querySelectorAll('.start-diff-btn').forEach(b => {
+    b.addEventListener('click', () => setDifficulty(b.dataset.diff));
   });
 
   // Handle Resize
@@ -1627,7 +1820,7 @@ function updatePhysics(step) {
         const speedRamp = currentScore * config.speedIncrease;
         scrollSpeed = Math.min(config.maxSpeed, config.scrollSpeed + speedRamp);
         
-        const minAllowedGap = settings.difficulty === 'classic' ? 2.0 : 2.2;
+        const minAllowedGap = settings.difficulty === 'hard' ? 1.8 : settings.difficulty === 'classic' ? 2.0 : 2.2;
         const gapShrink = currentScore * 0.02;
         activeGapHeight = Math.max(minAllowedGap, config.columnGapVertical - gapShrink);
       }

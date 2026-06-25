@@ -45,8 +45,9 @@
         <div class="option-row">
           <label>SPEED/GRAV</label>
           <div class="option-group">
+            <button id="diff-chill"   class="option-select">CHILL</button>
             <button id="diff-classic" class="option-select active">CLASSIC</button>
-            <button id="diff-chill" class="option-select">CHILL</button>
+            <button id="diff-hard"    class="option-select">HARD</button>
           </div>
         </div>
 
@@ -98,8 +99,18 @@
           </div>
         </div>
 
+        <div class="diff-pill-row">
+          <button class="start-diff-btn" data-diff="chill">CHILL</button>
+          <button class="start-diff-btn active" data-diff="classic">CLASSIC</button>
+          <button class="start-diff-btn" data-diff="hard">HARD</button>
+        </div>
+
         <button id="btn-start" class="btn" aria-label="Start Game">
           <span>START SYSTEM</span>
+        </button>
+
+        <button id="btn-open-leaderboard-ready" class="btn-lb-open" aria-label="View Leaderboard">
+          🏆 LEADERBOARD
         </button>
       </div>
     </div>
@@ -164,6 +175,36 @@
         <button id="btn-restart" class="btn" aria-label="Restart Game">
           <span>PLAY AGAIN</span>
         </button>
+
+        <button id="btn-open-leaderboard" class="btn-lb-open" aria-label="View Leaderboard">
+          🏆 LEADERBOARD
+        </button>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD MODAL -->
+    <div id="leaderboard-modal" class="lb-modal" role="dialog" aria-modal="true" aria-label="Leaderboard">
+      <div class="glass-card lb-modal-card">
+        <div class="lb-modal-header">
+          <span class="lb-modal-title">🏆 LEADERBOARD</span>
+          <button id="btn-close-lb" class="lb-close-btn" aria-label="Close leaderboard">✕</button>
+        </div>
+
+
+        <!-- Submit form (shown after game over) -->
+        <div id="lb-submit-row" class="lb-submit-row" style="display:none;">
+          <div class="lb-fields-row">
+            <input id="lb-name-input" class="lb-input" type="text" maxlength="16" placeholder="NAME" spellcheck="false" autocomplete="off" />
+            <input id="lb-pass-input" class="lb-input lb-pass" type="password" maxlength="32" placeholder="PASSWORD" autocomplete="off" />
+          </div>
+          <button id="lb-submit-btn" class="lb-submit-btn">SUBMIT SCORE</button>
+        </div>
+        <div id="lb-status" class="lb-status"></div>
+
+        <div class="lb-title">▸ TOP 5</div>
+        <div id="lb-list" class="lb-list">
+          <div class="lb-loading">LOADING...</div>
+        </div>
       </div>
     </div>
 

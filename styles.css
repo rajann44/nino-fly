@@ -802,6 +802,70 @@ h1 {
   50% { opacity: 0.3; }
 }
 
+/* Difficulty credit — fixed bottom-right corner */
+#antigravity-credit {
+  position: fixed;
+  bottom: 8px;
+  right: 10px;
+  font-family: var(--font-pixel);
+  font-size: 0.45rem;
+  color: rgba(255, 255, 255, 0.45);
+  letter-spacing: 0.5px;
+  pointer-events: none;
+  user-select: none;
+  z-index: 9999;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Start-screen difficulty — NES menu style */
+.diff-pill-row {
+  display: flex;
+  gap: 0;
+  justify-content: center;
+  align-items: stretch;
+  margin-bottom: 0.75rem;
+  border: 2px solid #000;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+  image-rendering: pixelated;
+}
+
+.start-diff-btn {
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+  padding: 5px 10px;
+  border: none;
+  border-right: 2px solid #000;
+  background: #fff;
+  color: rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  letter-spacing: 1px;
+  position: relative;
+  transition: none; /* no transitions — instant NES feel */
+  text-transform: uppercase;
+}
+
+.start-diff-btn:last-child {
+  border-right: none;
+}
+
+/* NES cursor arrow on active */
+.start-diff-btn.active {
+  background: #111;
+  color: #fff;
+}
+
+.start-diff-btn.active::before {
+  content: '► ';
+  color: #fff;
+}
+
+.start-diff-btn:not(.active):hover {
+  background: #eee;
+  color: #000;
+}
+
 /* Easter Egg "Feeling Lucky?" Button */
 .easter-egg-link {
   position: absolute;
@@ -833,6 +897,233 @@ h1 {
   color: var(--retro-white);
   background: var(--ninox-blue);
   border-color: var(--ninox-blue);
+}
+
+
+/* ==============================
+   LEADERBOARD MODAL
+   ============================== */
+
+/* Trigger button — secondary/ghost style below main actions */
+.btn-lb-open {
+  font-family: var(--font-pixel);
+  font-size: 0.5rem;
+  padding: 5px 12px;
+  margin-top: 0.35rem;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  background: transparent;
+  color: rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: none;
+  display: block;
+  width: 100%;
+}
+
+.btn-lb-open:hover {
+  background: #111;
+  color: #fff;
+  border-color: #111;
+}
+
+/* Modal overlay */
+.lb-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto; /* override #ui-container's pointer-events:none */
+}
+
+.lb-modal.active {
+  display: flex;
+}
+
+/* Modal card — reuses glass-card base */
+.lb-modal-card {
+  width: min(420px, 92vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 1.2rem 1.4rem 1.4rem;
+  overflow: hidden;
+  position: relative;
+  z-index: 2001;
+}
+
+.lb-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.8rem;
+}
+
+.lb-modal-title {
+  font-family: var(--font-pixel);
+  font-size: 0.7rem;
+  letter-spacing: 1.5px;
+  color: #000;
+}
+
+.lb-close-btn {
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  background: #111;
+  color: #fff;
+  border: 2px solid #111;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: none;
+  pointer-events: auto;
+  position: relative;
+  z-index: 2002;
+}
+
+.lb-close-btn:hover {
+  background: #c00;
+  border-color: #c00;
+}
+
+
+/* Submit form */
+.lb-submit-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 0.4rem;
+  border-top: 2px solid #000;
+  padding-top: 0.6rem;
+}
+
+.lb-fields-row {
+  display: flex;
+  gap: 4px;
+}
+
+.lb-input {
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+  padding: 5px 8px;
+  border: 2px solid #000;
+  background: #fff;
+  color: #000;
+  flex: 1;
+  letter-spacing: 1px;
+  outline: none;
+  text-transform: uppercase;
+}
+
+.lb-input::placeholder { color: rgba(0, 0, 0, 0.3); }
+.lb-input:focus        { border-color: var(--ninox-blue); }
+
+.lb-submit-btn {
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+  padding: 6px 12px;
+  border: 2px solid #000;
+  background: #111;
+  color: #fff;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: none;
+  width: 100%;
+}
+
+.lb-submit-btn:hover    { background: var(--ninox-blue); border-color: var(--ninox-blue); }
+.lb-submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Password field — same as lb-input but don't uppercase */
+.lb-pass { text-transform: none; letter-spacing: 2px; }
+
+/* Status line */
+.lb-status {
+  font-family: var(--font-pixel);
+  font-size: 0.42rem;
+  text-align: center;
+  min-height: 1.2em;
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.5px;
+  color: #4a7fc1; /* default; overridden dynamically by lbStatus() */
+}
+
+/* Section header */
+.lb-title {
+  font-family: var(--font-pixel);
+  font-size: 0.5rem;
+  letter-spacing: 1px;
+  color: #000;
+  margin-bottom: 0.4rem;
+  border-top: 1px solid rgba(0,0,0,0.15);
+  padding-top: 0.5rem;
+  margin-top: 0.2rem;
+}
+
+/* Scrollable list */
+.lb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+  max-height: 260px;
+  padding-right: 2px;
+}
+
+.lb-loading {
+  font-family: var(--font-pixel);
+  font-size: 0.45rem;
+  color: rgba(0, 0, 0, 0.4);
+  letter-spacing: 1px;
+  padding: 0.5rem 0;
+}
+
+/* Leaderboard rows */
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-pixel);
+  font-size: 0.5rem;
+  letter-spacing: 0.5px;
+  padding: 4px 2px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.lb-row.lb-me {
+  background: rgba(73, 112, 255, 0.07);
+  border-bottom-color: rgba(73, 112, 255, 0.3);
+  padding-left: 4px;
+}
+
+.lb-rank          { width: 24px; text-align: right; flex-shrink: 0; color: rgba(0,0,0,0.3); }
+.lb-rank.gold     { color: #c8a000; }
+.lb-rank.silver   { color: #707070; }
+.lb-rank.bronze   { color: #7a4010; }
+
+.lb-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #111;
+  text-transform: uppercase;
+}
+
+.lb-score {
+  flex-shrink: 0;
+  color: #000;
+  text-align: right;
+}
+
+.lb-diff-tag {
+  font-size: 0.38rem;
+  padding: 1px 4px;
+  border: 1px solid rgba(0,0,0,0.18);
+  color: rgba(0,0,0,0.4);
+  flex-shrink: 0;
 }
 
 
